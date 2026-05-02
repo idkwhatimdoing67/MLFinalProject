@@ -70,3 +70,13 @@ ResisualBlock Layer code written for ResNet
 Define two dense layers and a ReLU layer
 Wrote in forward method to send data through NN to learn the adjustment before adding original input
 Back method backpropagates the error and allows adjustments of the NN, sent back by adding error to dense layers to prevent vanishing problem.  Reference Bishop's ML book for that detail.
+
+Starting on RNN class:
+When writing new randn lines realized I set a randint earlier in Dense class, corrected that.
+
+Wrote in the forward class for RNN, leaned on Bishop's book for the math logic for forward
+Effectively looped through 6 months of data, using the RNN equation to apply Tanh activation to the sum of the old month data and new month data.
+
+Backpropagation is being written also inspired by Bishop's book, implementation involves adding back the derivatives over time rather than re-calculation over each month.  According to him this is the more computationally sound method.
+Overall this method is responsible for determining the sum of each feature's decision making over 6 months before making gradient adjustments off of that sum and sending the model through another forward pass.
+

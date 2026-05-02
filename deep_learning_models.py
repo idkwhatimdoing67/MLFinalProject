@@ -137,9 +137,40 @@ class RNNCell(Layer):
             
         return self.hidden_states[:, -1, :] # Output final layer
     
-    def backward
+    def backward(self, output_gradient, learning_rate):
+        batch_size, time_steps, features = self.input.shape 
         
+        # Initialize gradients
+        dW_hx = np.zeros_like(self.W_hx)
+        dW_hh = np.zeros_like(self.W_hh)
+        db_h = np.zeros_like(self.bias_h)
+        dx = np.zeros_like(self.input)
+        
+        # Error passed back from output layer
+        dh_next = output_gradient
+        
+        # Backpropagation through time from month 6 - month 1
+        for t in reversed((time_steps)):
+            # Derivative of tanh
+            h_t = self.hidden_states[:, t+1, :]
+            dtanh = (1 - h_t ** 2) * dh_next
 
+            # Weight gradient updates over time
+            # Bishop's book suggests updating with sums rather than re-calculation
+            dW_hx += np.dot(self.input[:, t, :].T, dtanh)
+            dW_hh += np.dot(self.hidden_states[:, t, :].T, dtanh)
+            db_h += np.sum(dtanh, axis=0, keepdims=True)
+            
+            # Passes gradient back to input features/hidden state
+            dx[:,t,:] = np.dot(dtanh, self.W_hx.T)
+            dh_next = np.dot(dtanh, self.W_hh.T)
+        
+        # Update weights
+        self.W_hx -= learning_rate * dW_hx
+        self.W_hh -= learning_rate * dW_hh
+        self.bias_h -= learning_rate * db_h
+        
+        return dx
 # Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
 class NeuralNetwork:
     def __init__(self):
