@@ -26,3 +26,8 @@ Neural Network
     Will call deeper classes for varying models: MLP, RNN, ResNet
 The specifics I'll have to draw up.  First I want to focus on the foundational pieces like preprocessing and getting logregression working.
 
+
+data_loader.py:
+My work on this is done, a simply class implementation I want to do my best to cite best practices from recommended texts
+While I noted a train/test split in my original plan, I haven't specified a stratified split before.  Apparently this is a good practice according to Geron (2019) as I noted in my code comments.  Will properly cite all these books used in my report paper.
+
