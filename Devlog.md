@@ -62,3 +62,11 @@ Wrote final NN driver class
 Includes method to add layers
 Predict method to send data through the layers
 Fit method to evaluate model and error
+
+
+Now that we have code needed for MLP I want to start on the ResNet and RNN logic.  Goal will be to build these out first before trying to piece everything together.  I'd rather have these pieces built to completion first.
+
+ResisualBlock Layer code written for ResNet
+Define two dense layers and a ReLU layer
+Wrote in forward method to send data through NN to learn the adjustment before adding original input
+Back method backpropagates the error and allows adjustments of the NN, sent back by adding error to dense layers to prevent vanishing problem.  Reference Bishop's ML book for that detail.

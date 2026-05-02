@@ -72,8 +72,40 @@ class Sigmoid(Layer):
         sigmoid_gradient = self.output * (1 self.output)
         return output_gradient * sigmoid_gradient
 
-# Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
 
+class ResidualBlock(Layer):
+    # Will implement a ResNet "skip" connection
+    # Output = Input + F(Input)
+    # Conceptually trying to learn what the difference is
+    
+    def __init__(self, size):
+        # Block contains two dense transformations
+        self.dense1 = Dense(size, size)
+        self.relu = ReLU()
+        self.dense2 = Dense(size, size)
+    
+    def forward(self,input_data):
+        self.input = input_data
+        
+        # F(x) path, goes through dense -> relu -> dense,
+        out1 = self.relu.forward(self.dense1.forward(input_data))
+        self.out2 = self.dense2.forward(out1)
+        
+        # Add original input to transformed output: (Input + F(input))
+        return self.input + self.out2
+    
+    def backward(self, output_gradient, learning_rate):
+        # Backpropagate through F(x) path
+        # Gradient = original error + F'(error)
+        # Bishop ML book useful for addressing the vanishing signal problem in implementation
+        grad2 = self.dense2.backward(output_gradient, learning_rate)
+        grad1 =  self.relu.backward(grad2, learning_rate)
+        grad_dense = self.dense1.backward(grad1, learning_rate)
+        
+        return output_gradient + grad_dense
+
+
+# Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
 class NeuralNetwork:
     def __init__(self):
         self.layers = [] # Create list of layers to pass through
@@ -109,4 +141,7 @@ class NeuralNetwork:
             if epoch % 100 == 0:
                 mse = np.mean((y_train - output)**2)
                 print(f"Epoch {epoch}/{epochs} | Error: {mse:.4f}")
+                
+    
+
     
