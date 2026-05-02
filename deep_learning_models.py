@@ -45,5 +45,32 @@ class Dense(Layer):
         self.bias -= learning_rate * np.sum(output_gradient, axis=0, keepdims=True) #Keepdims True will help the lin algebra have consistent dimensions, prevents bugs
         
         return input_gradient
+
+# Now that dense layer is done, work through activation classes: ReLU and Sigmoid
+class ReLU(Layer):
+    # Return x if x > 0, else 0
+    
+    def forward(self, input_data):
+        self.input = input_data
+        return np.maximum(self.input, 0) # Follows return logic, X or 0
+    
+    def backward(self, output_gradient, learning_rate):
+        # Derivative of ReLU is 1 or 0
+        relu_gradient = self.input > 0
+        return output_gradient * relu_gradient
+
+class Sigmoid(Layer):
+    # Final output layer to ensure we get probability between 0 and 1
+    def forward(self, input_data):
+        self.input = input_data
+        # Follows sigmoid formula from LogReg code/source
+        # 1 / (1 + e^-X)
+        self.output = 1 / (1 + np.exp(np.clip(input_data,-250,250)))
+    
+    def backward(self, output_gradient, learning_rate):
+        # Derivative of sigmoid is sigmoid(x) * (1 - sigmoid(x))
+        sigmoid_gradient = self.output * (1 self.output)
+        return output_gradient * sigmoid_gradient
+    
     
     

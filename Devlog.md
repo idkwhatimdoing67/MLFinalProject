@@ -53,3 +53,7 @@ First create a layer class to act as middleman between the NN class and the spec
 Created Dense Class:
 Worked through writing in the forward/backward methods that will actual drive the model.
 Borrowed logic again from Bishop's ML book to help write this.
+
+Created both Sigmoid and ReLU classes,
+ReLU was quite easy for logic thankfully with either X or 0
+Sigmoid was simpler after working on it in the logistic code.
