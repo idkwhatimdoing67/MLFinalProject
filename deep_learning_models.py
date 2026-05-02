@@ -21,7 +21,7 @@ class Layer:
 class Dense(Layer):
     def __init__(self, input_size, output_size):
         # Initialize weights random and biases to zero
-        self.weights = np.random.randint(input_size, output_size) * 0.1
+        self.weights = np.random.randn(input_size, output_size) * 0.1
         self.bias = np.zeros(1, output_size)
     
     def forward(self, input_data):
@@ -103,7 +103,42 @@ class ResidualBlock(Layer):
         grad_dense = self.dense1.backward(grad1, learning_rate)
         
         return output_gradient + grad_dense
+    
 
+class RNNCell(Layer):
+    # Recurrent Neural Network Cell
+    def __init__(self, input_size, hidden_size):
+        self.hidden_size = hidden_size
+        
+        # Define two RNN weights
+        # Current weights
+        self.W_hx = np.random.randn(input_size, hidden_size) * 0.1
+        # Weights for memory of prior state
+        self.W_hh = np.random.randn(hidden_size, hidden_size) * 0.1
+        self.bias_h = np.zeros(1, hidden_size)
+
+    def forward(self, input_sequence):
+        # sequence shape: (samples, time_steps, features)
+        self.input = input_sequence
+        batch_size, time_steps, features = input_sequence.shape
+        
+        # Intialize the memory for first state to zero (can't remember time = -1)
+        self.hidden_states = np.zeroes((batch_size, time_steps + 1, self.hidden_size))
+        
+        # Loop through time (Month 1 to 6)
+        for t in range(time_steps):
+            x_t = input_sequence[:, t, :] # Working with sequence shape.  samples = all, time_steps = t, features = all
+            h_prev = self.hidden_states[:, t, :]
+            
+            #Reference Bishop's ML book for RNN math
+            # h_t = tanh(X * W_hx + h_prev * W_hh + b)
+            # Mixes the new month of data with prior month
+            self.hidden_states = np.tanh(np.dot(x_t, self.W_hx) + np.dot(h_prev, self.W_hh) + self.bias_h)
+            
+        return self.hidden_states[:, -1, :] # Output final layer
+    
+    def backward
+        
 
 # Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
 class NeuralNetwork:
