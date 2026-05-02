@@ -31,3 +31,15 @@ data_loader.py:
 My work on this is done, a simply class implementation I want to do my best to cite best practices from recommended texts
 While I noted a train/test split in my original plan, I haven't specified a stratified split before.  Apparently this is a good practice according to Geron (2019) as I noted in my code comments.  Will properly cite all these books used in my report paper.
 
+baseline_models.py
+Starting on logistic regression, I'm creating the sigmoid method right now.
+I'll be referencing literature I take derive my implementation from as I go, ISLR was great to refresh the sigmoid logic
+McKinney's Python for Data Analysis is good for best practice implementation details like np vectorization.
+
+Continuing on with logreg fit method:
+I utilized Bishop's ML book to derive the logic for the gradient descent.
+We initialize the line as y=mx+b and apply the sigmoid to it
+Grad descent logic had us calculate derviatives of weights and bias (I applied this to the mean rather than total).
+We decrement the weights based off of this.
+
+Final two methods for logreg return the predicted probability and corresponding classification
