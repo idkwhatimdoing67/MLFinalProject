@@ -43,3 +43,13 @@ Grad descent logic had us calculate derviatives of weights and bias (I applied t
 We decrement the weights based off of this.
 
 Final two methods for logreg return the predicted probability and corresponding classification
+
+
+deep_learning_models.py:
+This will be the bulk of the advanced logic.  This file will encapsulate the deep-learning classes
+First create a layer class to act as middleman between the NN class and the specific math classes, this will effectively allow us to mix and match different components.  An example being using dense -> ReLU -> dense -> sigmoid, feeding these layers will allow an implementation however mixing and matching can create new ones.
+    Rather than hardcoding a single model this will allow the possibility of testing varied models.
+
+Created Dense Class:
+Worked through writing in the forward/backward methods that will actual drive the model.
+Borrowed logic again from Bishop's ML book to help write this.
