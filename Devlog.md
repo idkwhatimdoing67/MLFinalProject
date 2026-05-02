@@ -57,3 +57,8 @@ Borrowed logic again from Bishop's ML book to help write this.
 Created both Sigmoid and ReLU classes,
 ReLU was quite easy for logic thankfully with either X or 0
 Sigmoid was simpler after working on it in the logistic code.
+
+Wrote final NN driver class
+Includes method to add layers
+Predict method to send data through the layers
+Fit method to evaluate model and error

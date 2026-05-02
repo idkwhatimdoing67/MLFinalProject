@@ -71,6 +71,42 @@ class Sigmoid(Layer):
         # Derivative of sigmoid is sigmoid(x) * (1 - sigmoid(x))
         sigmoid_gradient = self.output * (1 self.output)
         return output_gradient * sigmoid_gradient
+
+# Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
+
+class NeuralNetwork:
+    def __init__(self):
+        self.layers = [] # Create list of layers to pass through
     
+    def add(self, layer):
+        # Will allow user to call this to add a layer for the model
+        self.layers.append(layer)
     
+    def predict(self, input_data):
+        # Sends data through layers
+        result = input_data
+        for layer in self.layers:
+            result = layer.forward(result)
+        return result
+    
+    def fit(self, X_train, y_train, epochs, learning_rate):
+        n_samples = len(X_train)
+        y_train = y_train.values.reshape(-1,1) # Ensure correct shape
+        
+        for epoch in range(shape):
+            # Forward pass
+            output = self.predict(X_train)
+            
+            # Calculate error (MSE Derivative)
+            # 2 * (y - t), ref Bishop ML book
+            # Since we need Mean, derivative/n_samples
+            error_gradient = 2 * (output - y_train)/n_samples
+        
+            for layer in reversed(self.layers): # move back through list of layers
+                error_gradient = layer.backward(error_gradient, learning_rate) # send error back through layers
+            
+            # Sends a "check in" statement after every 100 epochs
+            if epoch % 100 == 0:
+                mse = np.mean((y_train - output)**2)
+                print(f"Epoch {epoch}/{epochs} | Error: {mse:.4f}")
     
