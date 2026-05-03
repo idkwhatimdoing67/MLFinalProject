@@ -85,3 +85,9 @@ EDA.py
 Originally written for google colab, I've included the file here as a standalone.  I'll note in the official README that this doesn't have to be run though can be.  It's designed to just spit out some diagnostics on the dataset in preparation for pre-processing.
 
 The workflow was derived from Geron's "Hands-on Machine Learning" book along with ISLR as inspiration for the heatmap correlation matrix.
+
+
+preprocessor.py
+Begin writing the formal preprocessing script.  Will be taking more inspiration from Geron's book for the chapter on end-to-end workflows in ML.  The goal of this code will be to take the conclusions made from the EDA.py and make adjustments to the dataset accordingly.
+
+The methods have been written in, I borrowed more inspiration from Geron's book when it came to the workflow as well as a two method approach for preventing data-leakage as well as discussing the practical differences for scaling that came into effect when determining how to best scale the varying data I had.
