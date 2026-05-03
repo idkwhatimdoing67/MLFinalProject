@@ -30,13 +30,13 @@ df_raw = df_raw.rename(columns=column_names)
 #We set aside 20% of data before looking at distributions to avoid bias.
 train_set, test_set = train_test_split(df_raw, test_size=0.2, random_state=42, stratify=df_raw['DEFAULT_PAYMENT_NEXT_MONTH'])
 
-print("-- Data Structure & Info --")
+print("Data Structure & Info")
 print(train_set.info()) # Check types and non-null counts
 
-print("\n-- Summary Statistics --")
+print("\nSummary Statistics")
 print(train_set.describe()) # Check min/max and spread
 
-print("\n-- Target Distribution (Default vs Non-Default) --")
+print("\nTarget Distribution")
 print(train_set['DEFAULT_PAYMENT_NEXT_MONTH'].value_counts(normalize=True)) # Identify class imbalance
 
 # Visual diagnostics
