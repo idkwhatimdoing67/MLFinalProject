@@ -125,4 +125,15 @@ Fixed RNN.forward to adjust initialization of self.hidden_states to be 3D
 
 First proper test done.  Will begin working with experiment log now.
 
+Notes:
+Interesting that NN's predicted basically every single person to default resulting in 22.12% accuracy
+About 22% of the clients in the data defaulted.
+What's interesting to note is that I initially used an MSE metric for model fitting when literature suggests BCE is superior.
+I'm going to see if I can code that into my fit method and find different results.
+
+NN Update:
+I've semi-successfully implemented BCE.  While there are some strange outputs for the log-loss tracking the accuracies of the MLP and Resnet models shot up.  Still slightly under LogReg though.
+
+I want to continue working on the implementation to hopefully get some clean log entries
+
 

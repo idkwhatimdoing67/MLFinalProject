@@ -189,6 +189,39 @@ class NeuralNetwork:
             result = layer.forward(result)
         return result
     
+    # Adjusted fit method to use for Binary Cross Entropy
+    def fit(self, X_train, y_train, epochs, learning_rate):
+        n_samples = len(X_train)
+        y_train = y_train.values.reshape(-1,1) # Ensure correct shape
+        
+        for epoch in range(epochs):
+            # Forward pass
+            output = self.predict(X_train)
+            
+            # Calculate error Binary Cross Entropy this time
+            # Ref Bishop ML book
+            error_gradient = (output - y_train)/n_samples
+        
+            for layer in reversed(self.layers): # move back through list of layers
+                # Can cancel sigmoid backward method
+                if type(layer).__name__=="Sigmoid":
+                    continue
+            
+                error_gradient = layer.backward(error_gradient, learning_rate)
+            
+            # Sends a "check in" statement after every 100 epochs
+            # Proper BCE checks
+            if epoch % 100 == 0:
+                epsilon = 1e-9 # Prevent log(0) crashes
+                
+                # Safely bound the output so we don't take log of exactly 0 or 1
+                safe_output = np.clip(output, epsilon, 1 - epsilon)
+                bce_loss = -np.mean(y_train * np.log(safe_output) + (1 - y_train) * np.log(1 - safe_output))
+                print(f"Epoch {epoch}/{epochs} | Log-Loss: {bce_loss:.4f}")
+    
+    # Below is the fit code for MSE used in the first experiment
+    # If I can't get BCE working I'll revert to using this method.
+    '''
     def fit(self, X_train, y_train, epochs, learning_rate):
         n_samples = len(X_train)
         y_train = y_train.values.reshape(-1,1) # Ensure correct shape
@@ -209,7 +242,7 @@ class NeuralNetwork:
             if epoch % 100 == 0:
                 mse = np.mean((y_train - output)**2)
                 print(f"Epoch {epoch}/{epochs} | Error: {mse:.4f}")
-                
+    '''  
     
 
     
