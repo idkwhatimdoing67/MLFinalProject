@@ -22,7 +22,7 @@ class Dense(Layer):
     def __init__(self, input_size, output_size):
         # Initialize weights random and biases to zero
         self.weights = np.random.randn(input_size, output_size) * 0.1
-        self.bias = np.zeros(1, output_size)
+        self.bias = np.zeros((1, output_size))
     
     def forward(self, input_data):
         self.input = input_data
@@ -66,10 +66,11 @@ class Sigmoid(Layer):
         # Follows sigmoid formula from LogReg code/source
         # 1 / (1 + e^-X)
         self.output = 1 / (1 + np.exp(np.clip(input_data,-250,250)))
+        return self.output
     
     def backward(self, output_gradient, learning_rate):
         # Derivative of sigmoid is sigmoid(x) * (1 - sigmoid(x))
-        sigmoid_gradient = self.output * (1 self.output)
+        sigmoid_gradient = self.output * (1 - self.output)
         return output_gradient * sigmoid_gradient
 
 
@@ -115,7 +116,7 @@ class RNNCell(Layer):
         self.W_hx = np.random.randn(input_size, hidden_size) * 0.1
         # Weights for memory of prior state
         self.W_hh = np.random.randn(hidden_size, hidden_size) * 0.1
-        self.bias_h = np.zeros(1, hidden_size)
+        self.bias_h = np.zeros((1, hidden_size))
 
     def forward(self, input_sequence):
         # sequence shape: (samples, time_steps, features)
@@ -123,7 +124,7 @@ class RNNCell(Layer):
         batch_size, time_steps, features = input_sequence.shape
         
         # Intialize the memory for first state to zero (can't remember time = -1)
-        self.hidden_states = np.zeroes((batch_size, time_steps + 1, self.hidden_size))
+        self.hidden_states = np.zeros((batch_size, time_steps + 1, self.hidden_size))
         
         # Loop through time (Month 1 to 6)
         for t in range(time_steps):
@@ -133,7 +134,8 @@ class RNNCell(Layer):
             #Reference Bishop's ML book for RNN math
             # h_t = tanh(X * W_hx + h_prev * W_hh + b)
             # Mixes the new month of data with prior month
-            self.hidden_states = np.tanh(np.dot(x_t, self.W_hx) + np.dot(h_prev, self.W_hh) + self.bias_h)
+            self.hidden_states[:, t+1, :] = np.tanh(np.dot(x_t, self.W_hx) + np.dot(h_prev, self.W_hh) + self.bias_h)
+                # Ensure the line above has the 3D initialization otherwise will return a 2D structure
             
         return self.hidden_states[:, -1, :] # Output final layer
     
@@ -150,7 +152,7 @@ class RNNCell(Layer):
         dh_next = output_gradient
         
         # Backpropagation through time from month 6 - month 1
-        for t in reversed((time_steps)):
+        for t in reversed(range(time_steps)):
             # Derivative of tanh
             h_t = self.hidden_states[:, t+1, :]
             dtanh = (1 - h_t ** 2) * dh_next
@@ -191,7 +193,7 @@ class NeuralNetwork:
         n_samples = len(X_train)
         y_train = y_train.values.reshape(-1,1) # Ensure correct shape
         
-        for epoch in range(shape):
+        for epoch in range(epochs):
             # Forward pass
             output = self.predict(X_train)
             

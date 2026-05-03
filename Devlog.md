@@ -91,3 +91,38 @@ preprocessor.py
 Begin writing the formal preprocessing script.  Will be taking more inspiration from Geron's book for the chapter on end-to-end workflows in ML.  The goal of this code will be to take the conclusions made from the EDA.py and make adjustments to the dataset accordingly.
 
 The methods have been written in, I borrowed more inspiration from Geron's book when it came to the workflow as well as a two method approach for preventing data-leakage as well as discussing the practical differences for scaling that came into effect when determining how to best scale the varying data I had.
+
+main.py
+Putting everything together, as the classes were designed to provide the building blocks for the neural network models main is designed to be the glue that puts them together in a way.
+
+Helpful for conceptually understanding as I'm putting each layer together and directly defining the output and input as it flows through.  Just need to write a helper method to check accuracy.
+
+Made adjustments, added logistic regression (the entire point of writing it was to compare and I almost forgot it in main).
+Added an evaluation helper function for comparison.
+
+Initial Testing / Bugs:
+Testing initial runs for main, bugfix in Sigmoid code forgot a - sign
+New error:
+Made the mistake of forgetting that my cols for the dataset weren't named.
+I wrote the preprocessor code after the EDA which was a stand-alone script.  While I converted col names there I mistakenly forgot to rename them in preprocessing and caused that error.
+    Need to adjust preprocessor or dataloader for that.
+    Dataloader adjusted for col standardization.
+New bug fix in preprocessor, initialized an area with incorrect parenthesis/bracket amount
+Another bug in data_loader, fixed the train/test split, accidentally flipped some vars around in the initialization
+Bug in main "can't interpret 16 as datatype"
+    Looks like I can fix by wrapping another set of parenthesis in RNN init and Dense init for the Bias var
+    Needs to be interpreted as a tuple
+New bug for evaluation section in main
+    Yeah that's on me
+    In my haste I seemed to forget about training the models and went straight to eval
+    Going to fix that and hope this all works
+One more bug, wrote in range "shape" instead of range "epochs" in my NN code, caused error there
+Added return statement to sigmoid layer in NN code. Did good work in allowing a lot of main to run; new issue though.
+    New note, np.zeros not np.zeroes
+Fixed RNN.forward to adjust initialization of self.hidden_states to be 3D
+    Adjust reverse((time_steps)) to be reverse(range(time_steps))
+    RNN.backward looks fixed
+
+First proper test done.  Will begin working with experiment log now.
+
+

@@ -22,7 +22,12 @@ class DataPreprocessor:
         # Define pipeline that will first log-transform the data before executing a standard scale
         # Will solve fat-tail problem
         # Ref: "Elements of Statistical Learning", Neural Networks converge faster for more Normal Distributions
-        log_pipeline = Pipeline([('log1p', FunctionTransformer(np.log1p, validate=True), ('scaler', StandardScaler()))])
+        
+        log_pipeline = Pipeline([
+            ('log1p', FunctionTransformer(np.log1p, validate=True)), 
+            ('scaler', StandardScaler())
+            ])
+            # Bug fix for log_pipeline, ensure proper bracket/parenthesis amount
         
         # Column transformer
         # We apply different transformations to varied columns split up before
