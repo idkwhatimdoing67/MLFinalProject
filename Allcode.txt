@@ -1,0 +1,588 @@
+EDA.py
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from ucimlrepo import fetch_ucirepo
+from sklearn.model_selection import train_test_split
+
+
+# This code file is intended to be a stand-alone "diagnostic" cell.
+# This will provide graphs and stats for the data to help inform preprocessing
+
+
+# Get data
+default_of_credit_card_clients = fetch_ucirepo(id=350)
+X = default_of_credit_card_clients.data.features
+y = default_of_credit_card_clients.data.targets
+df_raw = pd.concat([X, y], axis=1)
+
+# Renaming columns for clarity
+column_names = {
+    'X1': 'LIMIT_BAL', 'X2': 'SEX', 'X3': 'EDUCATION', 'X4': 'MARRIAGE', 'X5': 'AGE',
+    'X6': 'PAY_0', 'X7': 'PAY_2', 'X8': 'PAY_3', 'X9': 'PAY_4', 'X10': 'PAY_5', 'X11': 'PAY_6',
+    'X12': 'BILL_AMT1', 'X13': 'BILL_AMT2', 'X14': 'BILL_AMT3', 'X15': 'BILL_AMT4', 'X16': 'BILL_AMT5', 'X17': 'BILL_AMT6',
+    'X18': 'PAY_AMT1', 'X19': 'PAY_AMT2', 'X20': 'PAY_AMT3', 'X21': 'PAY_AMT4', 'X22': 'PAY_AMT5', 'X23': 'PAY_AMT6',
+    'Y': 'DEFAULT_PAYMENT_NEXT_MONTH'
+}
+df_raw = df_raw.rename(columns=column_names)
+
+#Immediate Test Set Creation
+#We set aside 20% of data before looking at distributions to avoid bias.
+train_set, test_set = train_test_split(df_raw, test_size=0.2, random_state=42, stratify=df_raw['DEFAULT_PAYMENT_NEXT_MONTH'])
+
+print("Data Structure & Info")
+print(train_set.info()) # Check types and non-null counts
+
+print("\nSummary Statistics")
+print(train_set.describe()) # Check min/max and spread
+
+print("\nTarget Distribution")
+print(train_set['DEFAULT_PAYMENT_NEXT_MONTH'].value_counts(normalize=True)) # Identify class imbalance
+
+# Visual diagnostics
+sns.set_theme(style="whitegrid")
+
+# Check for fat tails
+cols_to_plot = ['LIMIT_BAL', 'BILL_AMT1', 'PAY_AMT1', 'AGE']
+
+fig, axes = plt.subplots(len(cols_to_plot), 2, figsize=(15, 20))
+
+for i, col in enumerate(cols_to_plot):
+    
+    # Histogram to identify distributions
+    sns.histplot(train_set[col], kde=True, ax=axes[i, 0], color='skyblue')
+    axes[i, 0].set_title(f'Histogram & KDE of {col}')
+
+    # Boxplot to identify outliers
+    sns.boxplot(x='DEFAULT_PAYMENT_NEXT_MONTH', y=train_set[col], hue='DEFAULT_PAYMENT_NEXT_MONTH', data=train_set, ax=axes[i, 1], palette='Set2', legend=False)
+    axes[i, 1].set_title(f'{col} Distribution by Default Status')
+
+plt.tight_layout()
+plt.show()
+
+#Correlation Check 
+plt.figure(figsize=(12, 8))
+corr_matrix = train_set.corr()
+sns.heatmap(corr_matrix, annot=False, cmap='coolwarm')
+plt.title("Correlation Matrix of Features and Target")
+plt.show()
+
+preprocessor.py
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, RobustScaler, StandardScaler, FunctionTransformer
+from sklearn.pipeline import Pipeline
+
+class DataPreprocessor:
+    # Will handle data transformation/scaling
+    # Reference Geron's transformation pipelines portion of Hands on Machine Learning
+    # Reference ISLR's section on Data Scaling
+    
+    def __init__(self):
+        self.cat_cols = ['SEX', 'EDUCATION', 'MARRIAGE'] # Categorical columns
+        self.zero_bound_cols = ['PAY_AMT1', 'PAY_AMT2', 'PAY_AMT3', 'PAY_AMT4', 'PAY_AMT5', 'PAY_AMT6'] # Extremely skewed financial columns (min 0, to high maximums)
+        self.neg_bound_cols = ['BILL_AMT1', 'BILL_AMT2', 'BILL_AMT3', 'BILL_AMT4', 'BILL_AMT5', 'BILL_AMT6'] # Columns can be pos/neg, contain high outliers
+        
+        self.standard_cols = ['LIMIT_BAL', 'AGE', 'PAY_0', 'PAY_2', 'PAY_3', 'PAY_4', 'PAY_5', 'PAY_6'] # Relatively stable columns
+        
+        self.pipeline = self._build_pipeline()
+    
+    def _build_pipeline(self):
+        # Define pipeline that will first log-transform the data before executing a standard scale
+        # Will solve fat-tail problem
+        # Ref: "Elements of Statistical Learning", Neural Networks converge faster for more Normal Distributions
+        
+        log_pipeline = Pipeline([
+            ('log1p', FunctionTransformer(np.log1p, validate=True)), 
+            ('scaler', StandardScaler())
+            ])
+            # Bug fix for log_pipeline, ensure proper bracket/parenthesis amount
+        
+        # Column transformer
+        # We apply different transformations to varied columns split up before
+        # One-hot converts the categorical cols to binary
+        # Log-pipeline scales our extreme maxs
+        # RobustScaler used on negative data with large extremes, Standard is sensitive to outliers
+        # StandardScaler used on more "regular" data
+        
+        transformer = ColumnTransformer(
+            transformers=[
+                ('cat', OneHotEncoder(drop='first', sparse_output=False), self.cat_cols),
+                ('log', log_pipeline, self.zero_bound_cols),
+                ('robust', RobustScaler(), self.neg_bound_cols),
+                ('standard', StandardScaler(), self.standard_cols)
+            ],
+            remainder='passthrough'
+        )
+        
+        return transformer
+    
+    # Last two methods transform the train data and test data separately
+    # Geron in "Hands on Machine Learning" recommends the two method approach to prevent data leakage
+    def fit_transform(self, X_train):
+        if not isinstance(X_train, pd.DataFrame):
+            X_train = pd.DataFrame(X_train)
+        return self.pipeline.fit_transform(X_train)
+    
+    def transform(self, X_test):
+        # Apply learned parameters on test set
+        if not isinstance(X_test, pd.DataFrame):
+            X_test = pd.DataFrame(X_test)
+        return self.pipeline.transform(X_test)
+
+baseline_models.py
+# This file will encapsulate the Logistic Regression Class
+
+
+import numpy as np
+
+class LogisticRegression:
+    def __init__(self, learning_rate=0.01, epochs=1000):
+        self.lr = learning_rate
+        self.epochs = epochs
+        self.weights = None
+        self.bias = None
+        self.loss_history = []
+    
+    def _sigmoid(self, z):
+        # Map real values into probability between 0 and 1
+        # Reference ISLR for equation: P(X) = 1/1+e^-z
+        # Reference McKinney python for data analysis for np vectorization design
+        
+        z = np.clip(z, -250, 250) # Prevent overflow errors by limiting to ABS(250)
+        return 1/(1 + np.exp(-z)) # Formula in place
+    
+    def fit (self, X, y):
+        # Remember a y = mx + b structure for conceptual
+        # Intialize weights to zero
+        n_samples, n_features = X.shape
+        self.weights = np.zeros(n_features)
+        self.bias = 0
+        
+        # Gradiant descent training loop
+        for epoch in range(self.epochs):
+            # Forward pass: Take the line, calc sigmoid off of it
+            linear_model = np.dot(X, self.weights) + self.bias #Fancy version of mx+b
+            y_predicted = self._sigmoid(linear_model)
+            
+            # Calculate gradient using derivatives
+            # Reference Bishop (Pattern Recog/Machine Learning) for gradient calculations
+            
+            # Gradient of mean error for weights (1/n_samples) * The product of transposed X and difference of y_predict & y
+            dw = (1/n_samples) * np.dot(X.T, (y_predicted - y))
+            
+            # Gradient of mean error for bias
+            db = (1/n_samples) * np.sum((y_predicted - y))
+            
+            # Backward pass updates weights/bias
+            self.weights -= self.lr * dw
+            self.bias -= self.lr * db
+
+    def predict_proba(self,X):
+        # Returns probability of default
+        linear_model = np.dot(X, self.weights) + self.bias # Same linear model as before
+        return self._sigmoid(linear_model)
+    
+    def predict(self, X, threshold=0.5):
+        # Convert probability to a classification 0 or 1
+        y_predicted = self.predict_proba(X)
+        return [1 if i > threshold else 0 for i in y_predicted] # Classifies proba > 0.5 as 1 else is 0
+        
+
+deep_learning_models.py
+# This file will encapsulate the deep learning classes needed for the bulk of our models.
+import numpy as np
+
+class Layer:
+    # abstract base class will act as blueprint.
+    # All classes will have init, forward, and backward propagation
+    def __init__(self):
+        self.input = None
+        self.output = None
+    
+    def forward(self, input_data):
+        raise NotImplementedError
+    
+    def backward(self, output_gradient, learning_rate):
+        raise NotImplementedError
+
+
+# Below we need to create our varied layers: Dense, Sigmoid, ReLU so we can "build" the NN models
+# Pattern Recog/Machine Learning by Bishop will be referenced for the logic in building these classes.
+
+class Dense(Layer):
+    def __init__(self, input_size, output_size):
+        # Initialize weights random and biases to zero
+        self.weights = np.random.randn(input_size, output_size) * np.sqrt(2.0/input_size) # change from 0.1 -> sqrt(2/input)
+        self.bias = np.zeros((1, output_size))
+    
+    def forward(self, input_data):
+        self.input = input_data
+        # Continue with linear_model math, y = mx + b
+        return np.dot(self.input, self.weights) + self.bias
+    
+    def backward(self, output_gradient, learning_rate):
+        # X is input, Z is output, Z = XW + B is transformation
+        
+        # Derivative of error respect to weights = dE/dZ * dZ/dW
+        # dZ/dW = X^t, while dE/dZ is the output gradient
+        weights_gradient = np.dot(self.input.T, output_gradient)
+        
+        # Input gradient is dE/dX = dE/dZ * W^T
+        # Derivative of error respect to input = Transposed weights * output gradient
+        input_gradient = np.dot(output_gradient, self.weights.T)
+        
+        # Update weights/bias for grad descent
+        self.weights -= learning_rate * weights_gradient
+        self.bias -= learning_rate * np.sum(output_gradient, axis=0, keepdims=True) #Keepdims True will help the lin algebra have consistent dimensions, prevents bugs
+        
+        return input_gradient
+
+# Now that dense layer is done, work through activation classes: ReLU and Sigmoid
+class ReLU(Layer):
+    # Return x if x > 0, else 0
+    
+    def forward(self, input_data):
+        self.input = input_data
+        return np.maximum(self.input, 0) # Follows return logic, X or 0
+    
+    def backward(self, output_gradient, learning_rate):
+        # Derivative of ReLU is 1 or 0
+        relu_gradient = self.input > 0
+        return output_gradient * relu_gradient
+
+class Sigmoid(Layer):
+    # Final output layer to ensure we get probability between 0 and 1
+    def forward(self, input_data):
+        self.input = input_data
+        # Follows sigmoid formula from LogReg code/source
+        # 1 / (1 + e^-X)
+        self.output = 1 / (1 + np.exp(np.clip(input_data,-250,250)))
+        return self.output
+    
+    def backward(self, output_gradient, learning_rate):
+        # Derivative of sigmoid is sigmoid(x) * (1 - sigmoid(x))
+        sigmoid_gradient = self.output * (1 - self.output)
+        return output_gradient * sigmoid_gradient
+
+
+class ResidualBlock(Layer):
+    # Will implement a ResNet "skip" connection
+    # Output = Input + F(Input)
+    # Conceptually trying to learn what the difference is
+    
+    def __init__(self, size):
+        # Block contains two dense transformations
+        self.dense1 = Dense(size, size)
+        self.relu = ReLU()
+        self.dense2 = Dense(size, size)
+    
+    def forward(self,input_data):
+        self.input = input_data
+        
+        # F(x) path, goes through dense -> relu -> dense,
+        out1 = self.relu.forward(self.dense1.forward(input_data))
+        self.out2 = self.dense2.forward(out1)
+        
+        # Add original input to transformed output: (Input + F(input))
+        return self.input + self.out2
+    
+    def backward(self, output_gradient, learning_rate):
+        # Backpropagate through F(x) path
+        # Gradient = original error + F'(error)
+        # Bishop ML book useful for addressing the vanishing signal problem in implementation
+        grad2 = self.dense2.backward(output_gradient, learning_rate)
+        grad1 =  self.relu.backward(grad2, learning_rate)
+        grad_dense = self.dense1.backward(grad1, learning_rate)
+        
+        return output_gradient + grad_dense
+    
+
+class RNNCell(Layer):
+    # Recurrent Neural Network Cell
+    def __init__(self, input_size, hidden_size):
+        self.hidden_size = hidden_size
+        
+        # Define two RNN weights
+        # Current weights
+        self.W_hx = np.random.randn(input_size, hidden_size) * 0.1
+        # Weights for memory of prior state
+        self.W_hh = np.random.randn(hidden_size, hidden_size) * 0.1
+        self.bias_h = np.zeros((1, hidden_size))
+
+    def forward(self, input_sequence):
+        # sequence shape: (samples, time_steps, features)
+        self.input = input_sequence
+        batch_size, time_steps, features = input_sequence.shape
+        
+        # Intialize the memory for first state to zero (can't remember time = -1)
+        self.hidden_states = np.zeros((batch_size, time_steps + 1, self.hidden_size))
+        
+        # Loop through time (Month 1 to 6)
+        for t in range(time_steps):
+            x_t = input_sequence[:, t, :] # Working with sequence shape.  samples = all, time_steps = t, features = all
+            h_prev = self.hidden_states[:, t, :]
+            
+            #Reference Bishop's ML book for RNN math
+            # h_t = tanh(X * W_hx + h_prev * W_hh + b)
+            # Mixes the new month of data with prior month
+            self.hidden_states[:, t+1, :] = np.tanh(np.dot(x_t, self.W_hx) + np.dot(h_prev, self.W_hh) + self.bias_h)
+                # Ensure the line above has the 3D initialization otherwise will return a 2D structure
+            
+        return self.hidden_states[:, -1, :] # Output final layer
+    
+    def backward(self, output_gradient, learning_rate):
+        batch_size, time_steps, features = self.input.shape 
+        
+        # Initialize gradients
+        dW_hx = np.zeros_like(self.W_hx)
+        dW_hh = np.zeros_like(self.W_hh)
+        db_h = np.zeros_like(self.bias_h)
+        dx = np.zeros_like(self.input)
+        
+        # Error passed back from output layer
+        dh_next = output_gradient
+        
+        # Backpropagation through time from month 6 - month 1
+        for t in reversed(range(time_steps)):
+            # Derivative of tanh
+            h_t = self.hidden_states[:, t+1, :]
+            dtanh = (1 - h_t ** 2) * dh_next
+
+            # Weight gradient updates over time
+            # Bishop's book suggests updating with sums rather than re-calculation
+            dW_hx += np.dot(self.input[:, t, :].T, dtanh)
+            dW_hh += np.dot(self.hidden_states[:, t, :].T, dtanh)
+            db_h += np.sum(dtanh, axis=0, keepdims=True)
+            
+            # Passes gradient back to input features/hidden state
+            dx[:,t,:] = np.dot(dtanh, self.W_hx.T)
+            dh_next = np.dot(dtanh, self.W_hh.T)
+        
+        # Update weights
+        self.W_hx -= learning_rate * dW_hx
+        self.W_hh -= learning_rate * dW_hh
+        self.bias_h -= learning_rate * db_h
+        
+        return dx
+# Final class will be the "manager" it will act as a vehicle to add layers together and then execute the 'created' model
+class NeuralNetwork:
+    def __init__(self):
+        self.layers = [] # Create list of layers to pass through
+    
+    def add(self, layer):
+        # Will allow user to call this to add a layer for the model
+        self.layers.append(layer)
+    
+    def predict(self, input_data):
+        # Sends data through layers
+        result = input_data
+        for layer in self.layers:
+            result = layer.forward(result)
+        return result
+    
+    
+    # Below is the fit code for MSE used in the first experiment
+    # If I can't get BCE working I'll revert to using this method.
+    
+    def fit(self, X_train, y_train, epochs, learning_rate):
+        n_samples = len(X_train)
+        y_train = y_train.values.reshape(-1,1) # Ensure correct shape
+        
+        for epoch in range(epochs):
+            # Forward pass
+            output = self.predict(X_train)
+            
+            # Calculate error (MSE Derivative)
+            # 2 * (y - t), ref Bishop ML book
+            # Since we need Mean, derivative/n_samples
+            error_gradient = 2 * (output - y_train)/n_samples
+        
+            for layer in reversed(self.layers): # move back through list of layers
+                error_gradient = layer.backward(error_gradient, learning_rate) # send error back through layers
+            
+            # Sends a "check in" statement after every 100 epochs
+            if epoch % 100 == 0:
+                mse = np.mean((y_train - output)**2)
+                print(f"Epoch {epoch}/{epochs} | Error: {mse:.4f}")
+    
+    
+
+data_loader.py
+# The point of this file will be to contain the Dataloader class
+# The class will be responsible for loading the data from UCIMLRepo and seperating the test data
+
+import pandas as pd
+from ucimlrepo import fetch_ucirepo
+from sklearn.model_selection import train_test_split
+
+class DataLoader:
+    
+    # Intializes dataset from UCIMLRepo
+    def __init__(self, uci_id=350):
+        self.uci_id = uci_id
+    
+    # Will take the df and split the train/test into 80/20
+    def fetch_and_split(self, test_size=0.2, random_state=42):
+        print("Fetching from UCMLRepo") # Print statement for debugging
+        dataset = fetch_ucirepo(id=self.uci_id) # Assign dataset as uci data for project (Credit card)
+        
+        X = dataset.data.features.copy() #Assign features to X
+        y = dataset.data.targets.squeeze() #Assign targets to y, ensure 1D
+        
+        # Fix for logical error, need to ensure consistent column naming
+        expected_columns = [
+            'LIMIT_BAL', 'SEX', 'EDUCATION', 'MARRIAGE', 'AGE', 
+            'PAY_0', 'PAY_2', 'PAY_3', 'PAY_4', 'PAY_5', 'PAY_6', 
+            'BILL_AMT1', 'BILL_AMT2', 'BILL_AMT3', 'BILL_AMT4', 'BILL_AMT5', 'BILL_AMT6', 
+            'PAY_AMT1', 'PAY_AMT2', 'PAY_AMT3', 'PAY_AMT4', 'PAY_AMT5', 'PAY_AMT6'
+        ]
+        
+        # Will map new col names onto generic titles if that's how the cols come in
+        if len(X.columns) == 23:
+            X.columns = expected_columns
+        
+        # If col names are descriptive, standardize them with proper capitalization
+        else:
+            X.columns = [str(col).upper() for col in X.columns]
+        
+        #Train/Test Split, ensure we're only working with 80% to avoid hyper-param fitting to ENTIRE dataset
+        # ML book by Geron (2019) suggests importance of stratified split
+        # Bug-fix, ensure X_train, X_test...etc not X_train, y_train....etc
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=test_size, random_state=random_state, stratify=y
+        )
+        
+        # Output print
+        print(f"Data Split Complete: {len(X_train)} Train | {len(X_test)} Test")
+        return X_train, X_test, y_train, y_test
+
+main.py
+from baseline_models import LogisticRegression # Need to compare the baseline first
+from data_loader import DataLoader
+from preprocessor import DataPreprocessor
+from deep_learning_models import NeuralNetwork, Dense, ReLU, Sigmoid, ResidualBlock, RNNCell
+import numpy as np
+
+# Designed to act as the driver file for the varied classes built
+
+def calculate_accuracy(y_true, y_pred_proba, threshold=0.5):
+    # Helps calculate accuracies of varied models
+    y_pred_proba = np.array(y_pred_proba).flatten()
+    y_pred = np.array([1 if p > threshold else 0 for p in y_pred_proba])
+    y_true_flat = y_true.values.reshape(-1) # Flatten for comparison
+    return np.mean(y_pred == y_true_flat)
+    
+def main():
+    print("Start pipeline")
+    loader = DataLoader(uci_id=350)
+    X_train, X_test, y_train, y_test = loader.fetch_and_split(test_size=0.2) # Train/Test Split for 80/20
+    
+    print("Preprocessing")
+    preprocessor = DataPreprocessor()
+    
+    # Ensure fit_transform the train, transform the test.  Difference important to prevent leakage
+    X_train_scaled = preprocessor.fit_transform(X_train)
+    X_test_scaled = preprocessor.transform(X_test)
+    
+    # Output new feature number from one-hot encode
+    input_dim = X_train_scaled.shape[1]
+    print(f"Data transformed. New feature count: {input_dim}")
+    
+    
+    # Almost forgot to actually include our baseline
+    # Logistic Regression model will be the base to compare the three NN models below
+    print("LogReg")
+    log_reg = LogisticRegression()
+    
+    # Below we're going to build out the three deep learning models using the class design from before
+    # The idea will be that we can use main to put the pieces we built earlier together rather than having
+    # to design all of those from scratch
+    
+    # MLP
+    print("MLP")
+    mlp = NeuralNetwork()
+    mlp.add(Dense(input_size=input_dim, output_size=16))
+    mlp.add(ReLU())
+    mlp.add(Dense(input_size=16, output_size=8))
+    mlp.add(ReLU())
+    mlp.add(Dense(input_size=8, output_size= 1))
+    mlp.add(Sigmoid())
+    
+    
+    # Resnet
+    print("ResNet")
+    resnet = NeuralNetwork()
+    resnet.add(Dense(input_size=input_dim, output_size=16))
+    resnet.add(ReLU())
+    
+    # Skip connection, Input 16 -> Output 16
+    resnet.add(ResidualBlock(size=16))
+    resnet.add(Dense(input_size=16, output_size=1))
+    resnet.add(Sigmoid())
+    
+    
+    # RNN
+    print("RNN")
+    
+    # Need to change dimension so RNN can take (samples, time, features)
+    X_train_rnn = np.expand_dims(X_train_scaled, axis=1)
+    X_test_rnn = np.expand_dims(X_test_scaled, axis=1)
+    
+    rnn = NeuralNetwork()
+    rnn.add(RNNCell(input_size=input_dim, hidden_size=16))
+    rnn.add(Dense(input_size=16, output_size=1))
+    rnn.add(Sigmoid())
+    
+    
+    # Model training section
+    # Adjust these
+    epochs = 5000
+    learning_rate = 0.00005
+    
+    print("Train Logistic Regression")
+    log_reg.fit(X_train_scaled, y_train.values)
+    
+    print("Train MLP")
+    mlp.fit(X_train_scaled, y_train, epochs=epochs, learning_rate=learning_rate)
+    
+    print("Train ResNet")
+    resnet.fit(X_train_scaled, y_train, epochs=epochs, learning_rate=learning_rate)
+    
+    print("Train RNN")
+    rnn.fit(X_train_rnn, y_train, epochs=epochs, learning_rate=learning_rate)
+    
+    
+    # Evaluation Section
+    print("Evaluation:")
+    
+    # Logistic Regression Eval
+    logreg_preds = log_reg.predict_proba(X_test_scaled)
+    logreg_acc = calculate_accuracy(y_test, logreg_preds)
+    
+    # MLP Eval
+    mlp_preds = mlp.predict(X_test_scaled)
+    mlp_acc = calculate_accuracy(y_test, mlp_preds)
+    
+    # ResNet Eval
+    resnet_preds = resnet.predict(X_test_scaled)
+    resnet_acc = calculate_accuracy(y_test, resnet_preds)
+    
+    # RNN Eval
+    rnn_preds = rnn.predict(X_test_rnn)
+    rnn_acc = calculate_accuracy(y_test, rnn_preds)
+    
+    # Print Results Section
+    print(f"Logistic Regression Baseline: {logreg_acc * 100:.2f}%")
+    print("-" * 35)
+    print(f"MLP Custom Accuracy:          {mlp_acc * 100:.2f}%")
+    print(f"ResNet Custom Accuracy:       {resnet_acc * 100:.2f}%")
+    print(f"RNN Sequence Accuracy:        {rnn_acc * 100:.2f}%")
+    
+    
+
+
+if __name__ == "__main__":
+    main()
