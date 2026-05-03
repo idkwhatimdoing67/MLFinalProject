@@ -80,3 +80,8 @@ Effectively looped through 6 months of data, using the RNN equation to apply Tan
 Backpropagation is being written also inspired by Bishop's book, implementation involves adding back the derivatives over time rather than re-calculation over each month.  According to him this is the more computationally sound method.
 Overall this method is responsible for determining the sum of each feature's decision making over 6 months before making gradient adjustments off of that sum and sending the model through another forward pass.
 
+
+EDA.py
+Originally written for google colab, I've included the file here as a standalone.  I'll note in the official README that this doesn't have to be run though can be.  It's designed to just spit out some diagnostics on the dataset in preparation for pre-processing.
+
+The workflow was derived from Geron's "Hands-on Machine Learning" book along with ISLR as inspiration for the heatmap correlation matrix.
