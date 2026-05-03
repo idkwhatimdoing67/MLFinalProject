@@ -135,5 +135,58 @@ NN Update:
 I've semi-successfully implemented BCE.  While there are some strange outputs for the log-loss tracking the accuracies of the MLP and Resnet models shot up.  Still slightly under LogReg though.
 
 I want to continue working on the implementation to hopefully get some clean log entries
+After a closer look I got 77.8% accuracy on a couple of the NNs off initial testing.
+    Turns out that's the amount of people in the dataset who didn't default.  It just guess nobody would default.
+
+BCE won't be implemented.  I've run into too many issues with trying to convert the classes over to using it in terms of gradient overflow without any actual model improvements.  The final report will use MSE as the error measure for the models I'm evaluating.
+
+Experiments:
+Trial 2 was done with higher epochs and lower LR
+MLP defaulted to assuming everyone would default
+ResNet said nobody would
+RNN was much lower than LogReg but at least began to make independent decisions
+
+Trial 3:
+MLP did much better, ResNet also saw improvement.
+RNN is left in the dust for the 3
+None of them beat Log_Reg base
+
+Trial 4:
+Interesting results, I lowered LR and Epochs to see change
+MLP performed worse with lower Epochs
+RNN performed better
+ResNet performed better
+
+Trial 5:
+Lowered LR kept epochs at 1000
+MLP saw massive boost
+Resnet lost accuracy
+RNN saw boost as well
+
+Trial 6:
+LR Kept the same
+Epochs went up to 3000
+
+MLP went from 73% to 47%
+Resnet stayed consistent around 52%
+RNN took lead at 59%
+
+
+Due to the LR being so small individual error isn't moving I'll bump it back up and focus on large Epochs
+
+Trial 7:
+Epochs went to 6000
+LR bumped up slightly
+
+MLP stayed around 68, Resnet dropped to 26, RNN at 49.87
+
+Final trial will shrink Epochs slightly and keep LR
+
+
+Trial 8:
+Epochs 5000
+LR same
+Ultimately we see MLP as the winner of NN models for this dataset, ResNet and RNN stay around 50%.
+ResNet is the most sensitive to Epoch amount while RNN and MLP kept consistent.
 
 

@@ -76,8 +76,9 @@ def main():
     
     
     # Model training section
-    epochs = 500
-    learning_rate = 0.01
+    # Adjust these
+    epochs = 5000
+    learning_rate = 0.00005
     
     print("Train Logistic Regression")
     log_reg.fit(X_train_scaled, y_train.values)
